@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JP健康 Studio v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#E8342A;--red-bg:#FFF0EF;
+  --yellow:#FFD600;--yellow-bg:#FFFBE6;
+  --green:#1A8A5A;--green-bg:#EDFAF2;
+  --blue:#1757C2;--blue-bg:#EEF3FF;
+  --ink:#16130F;--ink2:#4A4540;--ink3:#9A948E;
+  --paper:#F8F5F0;--card:#FFFFFF;--border:#E5E0D8;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Sans KR','Noto Sans JP',sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column}
+
+#topbar{background:var(--ink);color:white;display:flex;align-items:center;height:48px;flex-shrink:0;border-bottom:2px solid var(--yellow)}
+.tb-logo{padding:0 18px;font-family:var(--mono);font-size:13px;font-weight:700;border-right:1px solid rgba(255,255,255,.1);height:100%;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tb-logo span{color:var(--yellow)}
+.tb-tabs{display:flex;height:100%;flex:1;overflow-x:auto}
+.tb-tab{padding:0 14px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:none;color:rgba(255,255,255,.5);border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s;font-family:inherit;display:flex;align-items:center;gap:5px}
+.tb-tab:hover{color:rgba(255,255,255,.85)}
+.tb-tab.on{color:white;border-bottom-color:var(--yellow)}
+.tb-right{margin-left:auto;padding:0 14px;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.api-dot{width:7px;height:7px;border-radius:50%;background:#555;flex-shrink:0}
+.api-dot.ok{background:#4CAF50}
+#apiInput{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:5px;color:white;font-family:var(--mono);font-size:11px;padding:5px 10px;width:200px;outline:none}
+#apiInput:focus{border-color:var(--yellow)}
+#apiInput::placeholder{color:rgba(255,255,255,.3)}
+.tb-save{background:var(--yellow);color:var(--ink);border:none;border-radius:5px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+
+#shell{display:flex;flex:1;overflow:hidden}
+#sidebar{width:50px;background:var(--ink);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px;flex-shrink:0}
+.sb-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all .15s;border:none;background:none;color:rgba(255,255,255,.4);position:relative}
+.sb-icon:hover{background:rgba(255,255,255,.08);color:white}
+.sb-icon.on{background:var(--red);color:white}
+.sb-icon .tip{position:absolute;left:42px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.9);color:white;font-size:11px;padding:4px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;opacity:0;transition:.15s;font-family:inherit;z-index:999}
+.sb-icon:hover .tip{opacity:1}
+
+#panels{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;overflow-y:auto;padding:18px;gap:14px;flex-direction:column}
+.panel.on{display:flex}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.card-hd{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-hd .bdg{margin-left:auto;font-size:10px;padding:2px 8px;border-radius:10px;background:var(--red-bg);color:var(--red);letter-spacing:0;text-transform:none}
+
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px}
+.tc{border:1.5px solid var(--border);border-radius:10px;padding:13px;cursor:pointer;transition:all .15s;background:var(--card);position:relative}
+.tc:hover{border-color:var(--red);transform:translateY(-1px);box-shadow:0 4px 14px rgba(232,52,42,.1)}
+.tc.sel{border-color:var(--red);background:var(--red-bg)}
+.tc-rank{position:absolute;top:9px;right:9px;font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px}
+.hot{background:#FFE8E8;color:var(--red)}.up{background:var(--yellow-bg);color:#8A6000}.ok{background:var(--green-bg);color:var(--green)}
+.tc-jp{font-size:13px;font-weight:700;line-height:1.5;margin-bottom:4px}
+.tc-kr{font-size:11px;color:var(--ink3);margin-bottom:8px}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:5px;background:var(--paper);color:var(--ink2)}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;border:none;font-family:inherit}
+.btn-r{background:var(--red);color:white}.btn-r:hover{background:#C42820}
+.btn-k{background:var(--ink);color:white}.btn-k:hover{background:#333}
+.btn-o{background:transparent;border:1.5px solid var(--border);color:var(--ink)}.btn-o:hover{border-color:var(--ink)}
+.btn-g{background:var(--green-bg);color:var(--green);border:1px solid #B2DEC8}
+.btn-y{background:var(--yellow);color:var(--ink)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:.5;pointer-events:none}
+
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11px;color:var(--ink3);margin-bottom:4px;font-weight:700;letter-spacing:.5px}
+input[type=text],select,textarea{width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;background:var(--card);color:var(--ink);outline:none;transition:border .15s}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--red)}
+textarea{resize:vertical;min-height:80px;line-height:1.7}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row .field{flex:1;margin-bottom:0}
+
+.script-box{background:var(--paper);border-radius:8px;padding:14px;font-size:13px;line-height:1.9;white-space:pre-wrap;border:1px solid var(--border);max-height:480px;overflow-y:auto}
+.scene-block{border-left:3px solid var(--border);padding:9px 13px;margin-bottom:9px;border-radius:0 7px 7px 0;background:white}
+.scene-block.hook{border-color:var(--red)}.scene-block.cause{border-color:#FF6B35}.scene-block.sol{border-color:var(--green)}.scene-block.sum{border-color:var(--blue)}
+.scene-lbl{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.scene-time{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:auto}
+.scene-body{font-size:13px;line-height:1.8}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{padding:6px 13px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:none;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;transition:all .15s}
+.tab.on{color:var(--red);border-bottom-color:var(--red)}
+.tp{display:none}.tp.on{display:block}
+
+/* ── PROMPT CARDS ── */
+.prompt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.prompt-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.prompt-card-head{padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.prompt-scene-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:5px;white-space:nowrap}
+.prompt-card-time{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:auto}
+.prompt-card-body{padding:12px 14px}
+.prompt-kr{font-size:12px;color:var(--ink2);margin-bottom:8px;line-height:1.6}
+.prompt-en{font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--ink);background:var(--paper);padding:10px;border-radius:6px;word-break:break-all;border:1px solid var(--border)}
+.prompt-card-foot{padding:8px 14px;display:flex;gap:6px;border-top:1px solid var(--border);background:var(--paper)}
+.copy-flash{animation:flash .4s ease}
+@keyframes flash{0%{background:var(--yellow)}100%{background:transparent}}
+
+/* ── THUMBNAIL v4 ── */
+.thumb-outer{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.thumb-canvas-col{flex-shrink:0}
+.thumb-canvas-wrap{border:2px solid var(--border);border-radius:10px;overflow:hidden;display:inline-block;position:relative}
+#thumbCanvas{display:block}
+.thumb-controls-col{flex:1;min-width:280px;display:grid;gap:8px}
+.ctrl-box{background:var(--paper);border:1px solid var(--border);border-radius:8px;padding:11px}
+.ctrl-box label{font-size:11px;color:var(--ink3);display:block;margin-bottom:4px;font-weight:700}
+.ctrl-box input[type=text]{font-size:12px;padding:6px 9px}
+.color-row{display:flex;gap:5px;margin-top:4px}
+.csw{width:26px;height:26px;border-radius:5px;cursor:pointer;border:2px solid transparent;transition:.1s;flex-shrink:0}
+.csw:hover,.csw.on{border-color:var(--ink)}
+.layout-btns{display:flex;gap:5px;flex-wrap:wrap}
+.layout-btn{padding:5px 10px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--ink2);transition:.15s;font-family:inherit}
+.layout-btn:hover{border-color:var(--ink)}
+.layout-btn.on{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+.preset-row{display:flex;gap:5px;flex-wrap:wrap}
+
+/* SEO */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.tag{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;transition:.15s;user-select:none}
+.tag.jp{background:#FFF0F0;border:1px solid #FFCCCC;color:var(--red)}
+.tag.kr{background:var(--blue-bg);border:1px solid #C5D5FF;color:var(--blue)}
+.tag:hover{opacity:.7}
+#descBox{font-size:12px;line-height:1.85;white-space:pre-wrap;background:var(--paper);padding:14px;border-radius:8px;border:1px solid var(--border);max-height:400px;overflow-y:auto;font-family:inherit}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.metric{background:var(--paper);border-radius:8px;padding:13px;text-align:center}
+.metric-v{font-size:20px;font-weight:900;font-family:var(--mono);color:var(--red)}
+.metric-l{font-size:11px;color:var(--ink3);margin-top:2px}
+.status{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;font-size:12px}
+.status.warn{background:var(--yellow-bg);color:#7A6200;border:1px solid #FFE066}
+.status.info{background:var(--blue-bg);color:var(--blue);border:1px solid #C5D5FF}
+.status.err{background:var(--red-bg);color:var(--red);border:1px solid #FFCCCC}
+.spin{width:13px;height:13px;border:2px solid rgba(0,0,0,.15);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cp{background:none;border:1px solid var(--border);border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer;color:var(--ink3);font-family:inherit;transition:all .15s}
+.cp:hover{border-color:var(--ink);color:var(--ink)}
+.saved-ch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch-card{background:var(--paper);border:1.5px solid var(--border);border-radius:9px;padding:13px;cursor:pointer;transition:all .15s}
+.ch-card:hover{border-color:var(--red);background:var(--red-bg)}
+.ch-name{font-size:12px;font-weight:700;margin-bottom:3px}
+.ch-sub{font-size:11px;color:var(--ink3);margin-bottom:7px}
+.strat-row{padding:7px 11px;background:var(--paper);border-radius:6px;font-size:13px;margin-bottom:5px}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:9px}
+.tool-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px;text-align:center}
+.tool-icon{font-size:26px;margin-bottom:6px}
+.tool-name{font-size:13px;font-weight:700;margin-bottom:3px}
+.tool-desc{font-size:11px;color:var(--ink3);margin-bottom:9px;line-height:1.5}
+.tool-link{display:block;font-size:12px;font-weight:700;color:white;background:var(--ink);padding:7px;border-radius:6px;text-decoration:none;transition:.15s}
+.tool-link:hover{background:var(--red)}
+hr{border:none;border-top:1px solid var(--border);margin:4px 0}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mt12{margin-top:12px}
+.muted{color:var(--ink3);font-size:12px}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="tb-logo">JP健康<span>TV</span> <span style="color:rgba(255,255,255,.25);font-size:10px">v5</span></div>
+  <div class="tb-tabs">
+    <button class="tb-tab on" data-p="p-topics" onclick="nav(this)">🔥 주제</button>
+    <button class="tb-tab" data-p="p-script" onclick="nav(this)">📝 대본</button>
+    <button class="tb-tab" data-p="p-prompts" onclick="nav(this)">🤖 이미지 프롬프트</button>
+    <button class="tb-tab" data-p="p-thumb" onclick="nav(this)">🎨 썸네일</button>
+    <button class="tb-tab" data-p="p-seo" onclick="nav(this)">🏷️ SEO</button>
+    <button class="tb-tab" data-p="p-channel" onclick="nav(this)">📊 채널분석</button>
+    <button class="tb-tab" data-p="p-tools" onclick="nav(this)">🛠️ 무료툴</button>
+  </div>
+  <div class="tb-right">
+    <span class="api-dot" id="apiDot"></span>
+    <input id="apiInput" type="text" placeholder="Google AI Studio API Key (AIza...)" oninput="checkApi()">
+    <button class="tb-save" onclick="saveApi()">저장</button>
+  </div>
+</div>
+
+<div id="shell">
+<nav id="sidebar">
+  <button class="sb-icon on" data-p="p-topics" onclick="navSide(this)">🔥<span class="tip">주제 추천</span></button>
+  <button class="sb-icon" data-p="p-script" onclick="navSide(this)">📝<span class="tip">대본 생성</span></button>
+  <button class="sb-icon" data-p="p-prompts" onclick="navSide(this)">🤖<span class="tip">이미지 프롬프트</span></button>
+  <button class="sb-icon" data-p="p-thumb" onclick="navSide(this)">🎨<span class="tip">썸네일</span></button>
+  <button class="sb-icon" data-p="p-seo" onclick="navSide(this)">🏷️<span class="tip">SEO</span></button>
+  <button class="sb-icon" data-p="p-channel" onclick="navSide(this)">📊<span class="tip">채널분석</span></button>
+  <button class="sb-icon" data-p="p-tools" onclick="navSide(this)">🛠️<span class="tip">무료툴</span></button>
+</nav>
+
+<div id="panels">
+
+<!-- TOPICS -->
+<div class="panel on" id="p-topics">
+  <div class="card">
+    <div class="card-hd">🔥 트렌드 주제 <span class="bdg">단기 급상승 예측</span></div>
+    <div class="topic-grid" id="topicGrid"></div>
+    <div class="flex mt12">
+      <button class="btn btn-r" onclick="goScript()">✍️ 대본 생성</button>
+      <button class="btn btn-r" onclick="goPrompts()">🤖 이미지 프롬프트 생성</button>
+      <button class="btn btn-o btn-sm" onclick="renderTopics()">🔄 섞기</button>
+      <span class="muted" id="selLabel">주제를 선택하세요</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPT -->
+<div class="panel" id="p-script">
+  <div class="card" id="scriptTopicCard" style="display:none">
+    <div class="card-hd">선택된 주제</div>
+    <div id="scriptTopicShow"></div>
+  </div>
+  <div class="card">
+    <div class="card-hd">⚙️ 대본 설정</div>
+    <div class="row" style="margin-bottom:11px">
+      <div class="field"><label>영상 길이</label><select id="sLen"><option value="10">10분</option><option value="15" selected>15분</option><option value="20">20분</option></select></div>
+      <div class="field"><label>타겟</label><select id="sAge"><option>50代〜60代</option><option selected>60代〜70代</option><option>70代以上</option></select></div>
+      <div class="field"><label>해결책 수</label><select id="sCnt"><option>3개</option><option selected>5개</option><option>7개</option></select></div>
+      <div class="field"><label>채널명</label><input type="text" id="chName" value="知らないと損する健康の話"></div>
+    </div>
+    <div class="flex">
+      <button class="btn btn-r" id="genBtn" onclick="genScript()">✨ Claude로 대본 자동 생성</button>
+      <span class="muted">API Key 필요</span>
+    </div>
+  </div>
+  <div id="scriptOut" style="display:none">
+    <div class="card">
+      <div class="card-hd">📄 생성된 대본 <button class="cp" onclick="cpScript()">전체 복사</button></div>
+      <div class="tabs">
+        <button class="tab on" onclick="swTab('t-jp',this)">🇯🇵 일본어</button>
+        <button class="tab" onclick="swTab('t-kr',this)">🇰🇷 한국어</button>
+        <button class="tab" onclick="swTab('t-str',this)">📐 구조</button>
+      </div>
+      <div class="tp on" id="t-jp"></div>
+      <div class="tp" id="t-kr"></div>
+      <div class="tp" id="t-str"></div>
+    </div>
+  </div>
+</div>
+
+<!-- IMAGE PROMPTS -->
+<div class="panel" id="p-prompts">
+  <div class="card">
+    <div class="card-hd">🤖 이미지 프롬프트 생성기 <span class="bdg">만화/일러스트 스타일</span></div>
+    <div style="background:var(--yellow-bg);border:1px solid #FFE066;border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px;color:#7A6200;line-height:1.7">
+      <strong>공통 스타일 기준 (모든 프롬프트에 자동 적용)</strong><br>
+      flat 2D cartoon illustration · Japanese manga-inspired · irasutoya-like style · clean white background · bold outlines · simple flat colors · no realistic texture · no photorealistic elements · no shadows · 16:9 ratio
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="field" style="flex:2"><label>대본 내용 붙여넣기 (또는 주제 선택 후 자동 생성)</label><textarea id="scriptInput" placeholder="대본을 여기에 붙여넣거나, 주제 탭에서 선택 후 아래 버튼 클릭..."></textarea></div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:1px">
+        <button class="btn btn-r" id="promptGenBtn" onclick="genPrompts()">🤖 Claude로 프롬프트 생성</button>
+        <button class="btn btn-o btn-sm" onclick="usePresetPrompts()">📋 기본 씬 프롬프트 사용</button>
+      </div>
+    </div>
+  </div>
+  <div id="promptOutput">
+    <div class="card">
+      <div class="card-hd">
+        씬별 이미지 프롬프트
+        <button class="cp" style="margin-left:auto" onclick="cpAllPrompts()">전체 복사</button>
+      </div>
+      <div class="prompt-grid" id="promptGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- THUMBNAIL v4 -->
+<div class="panel" id="p-thumb">
+  <div class="card">
+    <div class="card-hd">🎨 썸네일 제작 <span class="bdg">흰 배경 · 깔끔한 레이아웃</span></div>
+    <div class="thumb-outer">
+      <!-- Canvas -->
+      <div class="thumb-canvas-col">
+        <div class="thumb-canvas-wrap">
+          <canvas id="thumbCanvas" width="1280" height="720" style="width:620px;height:349px"></canvas>
+        </div>
+        <div class="flex mt12">
+          <button class="btn btn-k" onclick="downloadThumb()">⬇ PNG 다운로드</button>
+          <button class="btn btn-o btn-sm" onclick="renderThumb()">🔄 새로고침</button>
+        </div>
+        <div class="muted" style="margin-top:6px">다운 후 캔바에서 이미지 영역에 いらすとや 캐릭터 배치</div>
+      </div>
+      <!-- Controls -->
+      <div class="thumb-controls-col">
+        <div class="ctrl-box">
+          <label>레이아웃</label>
+          <div class="layout-btns" id="layoutBtns">
+            <button class="layout-btn on" data-l="A" onclick="setLayout('A',this)">A — 좌텍스트·우이미지</button>
+            <button class="layout-btn" data-l="B" onclick="setLayout('B',this)">B — 상하 분할</button>
+            <button class="layout-btn" data-l="C" onclick="setLayout('C',this)">C — 중앙 집중</button>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <label>메인 텍스트 1 (큰 글씨)</label>
+          <input type="text" id="t1" value="実は、毎日" oninput="renderThumb()">
+        </div>
+        <div class="ctrl-box">
+          <label>강조 텍스트 (빨강 박스)</label>
+          <input type="text" id="t2" value="?? するだけで" oninput="renderThumb()">
+        </div>
+        <div class="ctrl-box">
+          <label>메인 텍스트 2</label>
+          <input type="text" id="t3" value="白髪・腰痛が消える！" oninput="renderThumb()">
+        </div>
+        <div class="ctrl-box">
+          <label>서브 텍스트 (작은 글씨)</label>
+          <input type="text" id="t4" value="60代・70代必見" oninput="renderThumb()">
+        </div>
+        <div class="ctrl-box">
+          <label>강조색</label>
+          <div class="color-row">
+            <div class="csw on" style="background:#E8342A" onclick="setAcc('#E8342A',this)"></div>
+            <div class="csw" style="background:#FF6B35" onclick="setAcc('#FF6B35',this)"></div>
+            <div class="csw" style="background:#1757C2" onclick="setAcc('#1757C2',this)"></div>
+            <div class="csw" style="background:#1A8A5A" onclick="setAcc('#1A8A5A',this)"></div>
+            <div class="csw" style="background:#7B1FA2" onclick="setAcc('#7B1FA2',this)"></div>
+            <div class="csw" style="background:#E67C00" onclick="setAcc('#E67C00',this)"></div>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <label>빠른 프리셋</label>
+          <div class="preset-row" id="thumbPresets"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEO -->
+<div class="panel" id="p-seo">
+  <div class="card">
+    <div class="card-hd">📝 YouTube 설명글 <button class="cp" onclick="cpDesc()">복사</button></div>
+    <pre id="descBox"></pre>
+  </div>
+  <div class="card">
+    <div class="card-hd">🏷️ SEO 태그 (각 30개)</div>
+    <div class="tabs">
+      <button class="tab on" onclick="swTab('t-jp-tag',this)">🇯🇵 일본어 (30개)</button>
+      <button class="tab" onclick="swTab('t-kr-tag',this)">🇰🇷 한국어 (30개)</button>
+    </div>
+    <div class="tp on" id="t-jp-tag">
+      <div class="muted" style="margin-bottom:8px">클릭 = 개별 복사 / 전체 복사 버튼으로 한번에</div>
+      <div class="tag-wrap" id="jpTags"></div>
+      <button class="cp mt12" onclick="cpTags('jp')" style="margin-top:10px">전체 복사 (쉼표 구분)</button>
+    </div>
+    <div class="tp" id="t-kr-tag">
+      <div class="muted" style="margin-bottom:8px">클릭 = 개별 복사</div>
+      <div class="tag-wrap" id="krTags"></div>
+      <button class="cp mt12" onclick="cpTags('kr')" style="margin-top:10px">전체 복사 (쉼표 구분)</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHANNEL -->
+<div class="panel" id="p-channel">
+  <div class="card">
+    <div class="card-hd">🔍 채널 URL 분석</div>
+    <div class="row">
+      <div class="field" style="flex:1"><input type="text" id="chUrl" placeholder="https://www.youtube.com/@채널명 또는 영상 URL"></div>
+      <button class="btn btn-r" onclick="analyzeUrl()">Claude로 분석</button>
+    </div>
+  </div>
+  <div id="chResult" style="display:none">
+    <div class="card">
+      <div class="card-hd">📈 분석 결과</div>
+      <div class="metrics" id="chMetrics"></div>
+      <div id="chStrategy"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd">📌 저장된 분석</div>
+    <div class="saved-ch">
+      <div class="ch-card" onclick="loadAnalysis('health')"><div class="ch-name">🏥 9割が知らない健康雑学</div><div class="ch-sub">건강 슬라이드형</div><div class="pills"><span class="pill">97만뷰</span><span class="pill">>100x</span></div></div>
+      <div class="ch-card" onclick="loadAnalysis('economy')"><div class="ch-name">💹 経済の視点</div><div class="ch-sub">경제 애니메이션</div><div class="pills"><span class="pill">46만뷰</span><span class="pill">40x</span></div></div>
+      <div class="ch-card" onclick="loadAnalysis('kanta')"><div class="ch-name">🐧 かんたん予防医学TV</div><div class="ch-sub">펭귄 의사 캐릭터</div><div class="pills"><span class="pill">9.2천뷰</span><span class="pill">구독35명</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLS -->
+<div class="panel" id="p-tools">
+  <div class="card">
+    <div class="card-hd">🛠️ 0원 제작 툴킷</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px">
+      <div style="background:var(--card);padding:10px;text-align:center;font-size:11px"><div style="font-size:18px;margin-bottom:3px">📝</div><strong>대본</strong><br><span style="color:var(--ink3)">Claude</span></div>
+      <div style="background:#f0f0f0;padding:10px;display:flex;align-items:center;justify-content:center;color:var(--ink3)">→</div>
+      <div style="background:var(--card);padding:10px;text-align:center;font-size:11px"><div style="font-size:18px;margin-bottom:3px">🖼️</div><strong>이미지</strong><br><span style="color:var(--ink3)">ImageFX·Whisk</span></div>
+      <div style="background:#f0f0f0;padding:10px;display:flex;align-items:center;justify-content:center;color:var(--ink3)">→</div>
+      <div style="background:var(--card);padding:10px;text-align:center;font-size:11px"><div style="font-size:18px;margin-bottom:3px">🎬</div><strong>편집</strong><br><span style="color:var(--ink3)">CapCut 무료</span></div>
+    </div>
+  </div>
+  <div class="tools-grid">
+    <div class="tool-card"><div class="tool-icon">🎨</div><div class="tool-name">いらすとや</div><div class="tool-desc">무료 일러스트 대량<br>상업용 가능</div><a class="tool-link" href="https://www.irasutoya.com" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">🤖</div><div class="tool-name">Google ImageFX</div><div class="tool-desc">AI 이미지 생성<br>만화 스타일 가능 · 무료</div><a class="tool-link" href="https://aitestkitchen.withgoogle.com/tools/image-fx" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">🌀</div><div class="tool-name">Google Whisk</div><div class="tool-desc">스타일 참조 생성<br>캐릭터 일관성 유지</div><a class="tool-link" href="https://labs.google/fx/tools/whisk" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">✂️</div><div class="tool-name">CapCut</div><div class="tool-desc">이미지+자막+TTS<br>일·한 TTS 내장 · 무료</div><a class="tool-link" href="https://www.capcut.com" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">🎭</div><div class="tool-name">Canva</div><div class="tool-desc">썸네일 마무리<br>캐릭터 추가 · 무료플랜</div><a class="tool-link" href="https://www.canva.com" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">📚</div><div class="tool-name">J-STAGE</div><div class="tool-desc">일본 학술논문<br>연구 데이터 출처</div><a class="tool-link" href="https://www.jstage.jst.go.jp" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">🏥</div><div class="tool-name">NHK 健康</div><div class="tool-desc">공식 건강 정보<br>트렌드 주제 발굴</div><a class="tool-link" href="https://www.nhk.or.jp/kenko" target="_blank">바로가기</a></div>
+    <div class="tool-card"><div class="tool-icon">💰</div><div class="tool-name">A8.net</div><div class="tool-desc">일본 제휴 마케팅<br>구독 1천명 후 신청</div><a class="tool-link" href="https://www.a8.net" target="_blank">바로가기</a></div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────
+const STYLE_BASE = `flat 2D cartoon illustration, Japanese manga-inspired style, irasutoya-like, clean pure white background, bold black outlines, simple flat colors, no photorealism, no shadows, no gradients, no texture, 16:9 aspect ratio`;
+
+const TOPICS=[
+  {id:1,jp:'実は、毎朝??するだけで\n血糖値・膝痛・疲れが同時に改善',kr:'혈당·무릎통증·피로 동시 개선',rank:'hot',views:'80〜120万',vph:'>100x',dur:'15分',sym:['血糖値','膝の痛み','慢性疲労']},
+  {id:2,jp:'60代で急に老ける人が\n毎日やっている3つのNG習慣',kr:'60대 급노화 NG습관 3가지',rank:'hot',views:'60〜90万',vph:'>100x',dur:'12分',sym:['老化促進','血流低下','筋力低下']},
+  {id:3,jp:'実は、夜??をやめると\n白髪・不眠・むくみが止まる理由',kr:'흰머리·불면·부종이 멈추는 이유',rank:'hot',views:'50〜80万',vph:'>100x',dur:'15分',sym:['白髪','不眠','むくみ']},
+  {id:4,jp:'60代の9割が知らない\n「内臓脂肪」を落とす本当の方法',kr:'내장지방 제거 진짜 방법',rank:'up',views:'40〜70万',vph:'50x',dur:'15分',sym:['内臓脂肪','血糖','血圧']},
+  {id:5,jp:'実は、毎日コーヒーを飲む人の\nほぼ全員が??になっていた',kr:'커피 매일 마시는 사람의 위험',rank:'up',views:'30〜60万',vph:'50x',dur:'10分',sym:['骨粗鬆症','カルシウム不足','睡眠障害']},
+  {id:6,jp:'60代で亡くなる人の90%は\nこの3つの共通点があった',kr:'60대 사망 공통점 3가지',rank:'hot',views:'70〜100万',vph:'>100x',dur:'15分',sym:['高血圧','糖尿病','血流不足']},
+  {id:7,jp:'実は、きな粉に??を足すだけで\n白髪が減って内臓脂肪が落ちる',kr:'콩가루로 흰머리·내장지방 해결',rank:'up',views:'40〜60万',vph:'80x',dur:'10分',sym:['白髪','内臓脂肪','代謝低下']},
+  {id:8,jp:'毎日1分??するだけで\n視力・腰痛・口臭が同時に消える',kr:'시력·요통·구취 동시 해결',rank:'ok',views:'30〜50万',vph:'60x',dur:'12分',sym:['視力低下','腰痛','口臭']},
+  {id:9,jp:'実は、お風呂の入り方を変えるだけで\n白髪・冷え・睡眠が劇的に改善',kr:'목욕법 바꾸면 흰머리·냉증·수면 개선',rank:'up',views:'35〜55万',vph:'70x',dur:'12分',sym:['白髪','冷え性','睡眠障害']},
+  {id:10,jp:'更年期以降に急増する\n「隠れ血管詰まり」を防ぐ食べ方',kr:'갱년기 혈관 막힘 예방 식습관',rank:'hot',views:'55〜80万',vph:'>100x',dur:'15分',sym:['血管詰まり','動脈硬化','高血圧']},
+];
+
+// 기본 씬 프롬프트 데이터
+const BASE_PROMPTS = [
+  {scene:'훅/오프닝',time:'00:00〜01:30',color:'#FFE8E8',tc:'#C0392B',
+   kr:'경고하는 의사 캐릭터 — 손을 들어 멈추는 포즈, 경고 아이콘',
+   en:`${STYLE_BASE}, male Japanese doctor cartoon character wearing white coat and glasses, raising one hand in a "stop" gesture, warning sign icon floating nearby, surprised expression`},
+  {scene:'공감/고민',time:'00:30〜01:00',color:'#FFF3E0',tc:'#B8860B',
+   kr:'고민하는 노인 — 흰머리를 만지며 걱정하는 표정',
+   en:`${STYLE_BASE}, elderly Japanese person with gray hair touching their hair with worried expression, question marks floating around head, simple cute cartoon style`},
+  {scene:'원인 설명',time:'01:30〜03:00',color:'#FFF3E0',tc:'#B8860B',
+   kr:'설명하는 의사 — 검지 들어 포인트 설명, 말풍선',
+   en:`${STYLE_BASE}, Japanese doctor cartoon character pointing index finger upward in explanation pose, speech bubble on right side, confident smile, white coat and stethoscope`},
+  {scene:'혈류/신체 도해',time:'02:30〜03:30',color:'#FFEBEE',tc:'#C62828',
+   kr:'혈류 흐름 인체 도해 — 심플한 만화 스타일 인체 + 빨간 화살표',
+   en:`${STYLE_BASE}, simple cartoon human body outline showing blood circulation with red arrows flowing through body, cute chibi-style anatomy diagram, red and pink color accents`},
+  {scene:'데이터/연구',time:'03:00〜04:00',color:'#E8F4FD',tc:'#1757C2',
+   kr:'그래프 가리키는 의사 — 상승 막대 그래프 옆에서 설명',
+   en:`${STYLE_BASE}, cartoon doctor character pointing at a simple bar graph showing upward trend, graph floating beside character, excited expression, bold numbers visible`},
+  {scene:'해결책 동작',time:'04:00〜06:00',color:'#EDFAF2',tc:'#1A8A5A',
+   kr:'어깨 돌리기 동작 — 큰 동작으로 어깨를 돌리는 시니어',
+   en:`${STYLE_BASE}, elderly Japanese cartoon person doing shoulder rotation exercise, arms moving in circular motion, happy relaxed expression, motion lines showing movement`},
+  {scene:'음식/식재료',time:'06:00〜08:00',color:'#F3E5F5',tc:'#7B1FA2',
+   kr:'건강 식재료 — 그릇 위에 재료, 빛나는 효과',
+   en:`${STYLE_BASE}, cute cartoon bowl with healthy Japanese ingredients (kinako powder, barley tea), sparkle effects around it, warm colors, simple flat style`},
+  {scene:'온찜질/핫아이',time:'08:00〜10:00',color:'#E8F5E9',tc:'#1A8A5A',
+   kr:'따뜻한 찜질 — 눈 위에 따뜻한 수건, 편안한 표정',
+   en:`${STYLE_BASE}, elderly Japanese cartoon person lying relaxed with warm towel over their eyes, steam wisps rising, peaceful smile, cozy atmosphere`},
+  {scene:'발 들어올리기',time:'10:00〜12:00',color:'#E3F2FD',tc:'#1565C0',
+   kr:'발 들어올리기 운동 — 의자에 앉아 발을 들어올리는 동작',
+   en:`${STYLE_BASE}, elderly Japanese cartoon person sitting on chair lifting one leg up, simple exercise demonstration, arrow showing upward motion, encouraging expression`},
+  {scene:'정리/마무리',time:'13:00〜15:00',color:'#E8F5E9',tc:'#1A8A5A',
+   kr:'웃으며 엄지척 하는 의사 — 기쁜 표정, 체크리스트',
+   en:`${STYLE_BASE}, Japanese doctor cartoon character giving thumbs up with big cheerful smile, checklist with three checkmarks floating beside, celebratory pose`},
+  {scene:'썸네일용 캐릭터',time:'썸네일',color:'#FFF0EF',tc:'#E8342A',
+   kr:'놀란 표정 의사 — 눈 크게 뜨고 충격받은 표정, 땀방울',
+   en:`${STYLE_BASE}, Japanese doctor cartoon character with very wide surprised eyes, sweat drops, hands on cheeks in shock pose, exaggerated manga-style expression, white coat`},
+];
+
+const JP_TAGS=['60代の健康','シニア健康','健康雑学','予防医学','白髪改善','腰痛解消','視力回復','血流改善','60代','70代','高齢者の健康','健康習慣','若返り','健康長寿','体の不思議','毎日1分','シニアライフ','老化防止','血糖値改善','内臓脂肪','更年期','健康情報','体のサイン','免疫力アップ','健康管理','自律神経','睡眠改善','冷え性改善','むくみ解消','代謝アップ'];
+const KR_TAGS=['60대건강','시니어건강','건강상식','예방의학','흰머리개선','요통해소','혈류개선','60대','70대','노인건강','건강습관','노화방지','건강정보','몸의신호','매일1분','시니어라이프','혈당개선','내장지방','갱년기건강','면역력향상','건강관리','자율신경','수면개선','냉증개선','부기해소','대사향상','혈압개선','관절건강','피로회복','건강장수'];
+
+const PRESETS=[
+  {t1:'実は、毎日',t2:'?? するだけで',t3:'白髪・腰痛が消える！',t4:'60代・70代必見'},
+  {t1:'60代の9割が',t2:'知らない！',t3:'老化を止める方法',t4:'今日からできる'},
+  {t1:'実は、夜',t2:'?? をやめると',t3:'白髪・不眠が止まる',t4:'医師も驚いた理由'},
+  {t1:'毎日1分！',t2:'血流を改善する',t3:'白髪・視力・腰痛を解消',t4:'60代からの若返り'},
+];
+
+let selTopic=null;
+let apiKey='';
+let accColor='#E8342A';
+let layoutMode='A';
+
+// ── INIT ──────────────────────────────────────────────
+window.onload=()=>{
+  apiKey=localStorage.getItem('jp_api_key_gemini')||'';
+  if(apiKey){document.getElementById('apiInput').value=apiKey;document.getElementById('apiDot').classList.add('ok')}
+  renderTopics();
+  renderThumb();
+  renderPresets();
+  renderSEO();
+  usePresetPrompts();
+};
+
+// ── NAV ──────────────────────────────────────────────
+function nav(btn){
+  document.querySelectorAll('.tb-tab,.sb-icon').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById(btn.dataset.p).classList.add('on');
+  const sb=document.querySelector(`.sb-icon[data-p="${btn.dataset.p}"]`);if(sb)sb.classList.add('on');
+}
+function navSide(btn){
+  document.querySelectorAll('.tb-tab,.sb-icon').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById(btn.dataset.p).classList.add('on');
+  const tb=document.querySelector(`.tb-tab[data-p="${btn.dataset.p}"]`);if(tb)tb.classList.add('on');
+}
+function swTab(id,btn){
+  const par=btn.closest('.card');
+  par.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  par.querySelectorAll('.tp').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');document.getElementById(id).classList.add('on');
+}
+function activateTab(pid){
+  document.querySelectorAll('.tb-tab,.sb-icon').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById(pid).classList.add('on');
+  const tb=document.querySelector(`.tb-tab[data-p="${pid}"]`);if(tb)tb.classList.add('on');
+  const sb=document.querySelector(`.sb-icon[data-p="${pid}"]`);if(sb)sb.classList.add('on');
+}
+
+// ── API ──────────────────────────────────────────────
+function checkApi(){document.getElementById('apiDot').classList.toggle('ok',document.getElementById('apiInput').value.trim().startsWith('AIza'))}
+function saveApi(){apiKey=document.getElementById('apiInput').value.trim();localStorage.setItem('jp_api_key_gemini',apiKey);checkApi();alert('저장됨!')}
+
+// ── TOPICS ──────────────────────────────────────────────
+function renderTopics(){
+  document.getElementById('topicGrid').innerHTML=[...TOPICS].sort(()=>Math.random()-.5).map(t=>`
+    <div class="tc ${selTopic?.id===t.id?'sel':''}" onclick="pickTopic(${t.id})">
+      <span class="tc-rank ${t.rank}">${t.rank==='hot'?'🔥HOT':t.rank==='up'?'📈UP':'✅'}</span>
+      <div class="tc-jp">${t.jp.replace('\n','<br>')}</div>
+      <div class="tc-kr">${t.kr}</div>
+      <div class="pills"><span class="pill">${t.views}</span><span class="pill">${t.vph}</span><span class="pill">${t.dur}</span></div>
+    </div>`).join('');
+}
+function pickTopic(id){
+  selTopic=TOPICS.find(t=>t.id===id);renderTopics();
+  document.getElementById('selLabel').textContent='✅ '+selTopic.kr;
+  renderSEO();
+}
+function goScript(){
+  if(!selTopic){alert('주제를 선택하세요');return}
+  activateTab('p-script');
+  document.getElementById('scriptTopicCard').style.display='block';
+  document.getElementById('scriptTopicShow').innerHTML=`<div style="background:var(--red-bg);border-radius:8px;padding:10px 14px"><div style="font-size:13px;font-weight:700">${selTopic.jp.replace('\n',' ')}</div><div style="font-size:11px;color:var(--ink3);margin-top:2px">${selTopic.kr}</div></div>`;
+}
+function goPrompts(){
+  if(!selTopic){alert('주제를 선택하세요');return}
+  document.getElementById('scriptInput').value=selTopic.jp.replace('\n',' ')+'\n증상: '+selTopic.sym.join(', ');
+  activateTab('p-prompts');
+}
+
+// ── SCRIPT ──────────────────────────────────────────────
+async function genScript(){
+  if(!selTopic){alert('주제를 선택하세요');return}
+  if(!apiKey){alert('API 키를 입력하세요\naistudio.google.com → Get API Key → 무료 발급');return}
+  const btn=document.getElementById('genBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> 생성 중...';
+  const len=document.getElementById('sLen').value;
+  const age=document.getElementById('sAge').value;
+  const cnt=document.getElementById('sCnt').value;
+  const ch=document.getElementById('chName').value;
+  const topic=selTopic.jp.replace('\n',' ');
+  try{
+    const r1=await callClaude(`あなたは日本の健康系YouTubeチャンネル「${ch}」の脚本家です。【ターゲット】${age} 【テーマ】${topic} 【長さ】${len}分 【解決策】${cnt}個\n\n構成：[フック 00:00〜01:30] 共感→常識を覆す→3症状列挙\n[原因解説 01:30〜04:00] 研究機関名+数字必須 [IMAGE:いらすとやキーワード]追記\n[解決策 04:00〜${len-2}:00] 「やり方は簡単。」スタート・3ステップ・「呼吸は止めない」・[IMAGE:キーワード]追記\n[まとめ] ポイント3行+登録お願い\n文体：一文40字以内・難漢字不使用・すっと/じんわり/ほっと多用`);
+    const r2=await callClaude(`この日本語YouTube大本を韓国語に自然に翻訳。[IMAGE:...]タグはそのまま維持。\n\n${r1}`);
+    showScript(r1,r2);
+  }catch(e){showScriptFallback()}
+  btn.disabled=false;btn.innerHTML='✨ Claude로 대본 자동 생성';
+}
+function showScript(jp,kr){
+  document.getElementById('scriptOut').style.display='block';
+  document.getElementById('t-jp').innerHTML=`<div class="script-box">${esc(jp)}</div>`;
+  document.getElementById('t-kr').innerHTML=`<div class="script-box">${esc(kr)}</div>`;
+  document.getElementById('t-str').innerHTML=`<div style="display:grid;gap:6px">${[['00:00〜01:30','🎣 フック','공감→반전→시청조건','hook'],['01:30〜04:00','🔍 原因','원인+연구데이터','cause'],['04:00〜13:00','💡 解決策','각2분 실천법','sol'],['13:00〜15:00','✅ まとめ','3줄요약+구독','sum']].map(([t,l,d,c])=>`<div class="scene-block ${c}"><div class="scene-lbl">${l}<span class="scene-time">${t}</span></div><div class="scene-body">${d}</div></div>`).join('')}</div>`;
+}
+function showScriptFallback(){
+  document.getElementById('scriptOut').style.display='block';
+  document.getElementById('t-jp').innerHTML=`<div class="script-box">[サンプル大本]\n\n${selTopic.sym[0]}が増えた、${selTopic.sym[1]}が気になる…\nそう思っていませんか？\n\n実は最新の研究では、この3つは全部\n体の同じ場所の衰えから起きているんです。\n\n[IMAGE: 驚く医者]\n\n---\n原因はこちら...\n\n[IMAGE: 説明する医者]\n\n---\n解決策①...\n\nやり方は簡単。\n呼吸は止めない。\n\n[IMAGE: 肩回しストレッチ シニア]\n\n---\nご視聴ありがとうございました。</div><div class="status warn mt12" style="margin-top:10px">⚠️ 샘플입니다. API 키 입력 시 완전 자동 생성</div>`;
+  document.getElementById('t-kr').innerHTML=`<div class="status info">API 키 설정 후 한국어 번역 자동 생성</div>`;
+  document.getElementById('t-str').innerHTML=`<div style="display:grid;gap:6px">${[['00:00〜01:30','🎣 フック','공감→반전','hook'],['01:30〜04:00','🔍 原因','원인+데이터','cause'],['04:00〜13:00','💡 解決策','실천법','sol'],['13:00〜15:00','✅ まとめ','정리','sum']].map(([t,l,d,c])=>`<div class="scene-block ${c}"><div class="scene-lbl">${l}<span class="scene-time">${t}</span></div><div class="scene-body">${d}</div></div>`).join('')}</div>`;
+}
+function cpScript(){navigator.clipboard.writeText(document.querySelector('#p-script .tp.on')?.innerText||'').then(()=>alert('복사됨!'))}
+
+// ── IMAGE PROMPTS ──────────────────────────────────────────────
+function usePresetPrompts(){
+  renderPromptGrid(BASE_PROMPTS);
+}
+
+async function genPrompts(){
+  const scriptText=document.getElementById('scriptInput').value.trim();
+  if(!scriptText){alert('대본 내용을 입력하거나 붙여넣어주세요');return}
+  if(!apiKey){usePresetPrompts();return}
+  const btn=document.getElementById('promptGenBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> 생성 중...';
+  try{
+    const result=await callClaude(`다음 일본 건강 유튜브 대본을 보고, 각 씬(장면)에 필요한 이미지 프롬프트를 영어로 생성해주세요.
+
+조건:
+- 스타일: flat 2D cartoon illustration, Japanese manga-inspired, irasutoya-like, clean white background, bold black outlines, simple flat colors, no photorealism, no shadows
+- 대본의 각 주요 씬마다 1개씩 프롬프트 생성 (최소 8개, 최대 15개)
+- 반드시 JSON 배열로만 응답 (다른 텍스트 없이):
+[
+  {"scene":"씬이름(한국어)","time":"타임코드","kr":"한국어 설명","en":"영어 프롬프트(STYLE_BASE 포함)"},
+  ...
+]
+
+STYLE_BASE = "${STYLE_BASE}"
+
+대본:
+${scriptText.slice(0,2000)}`);
+
+    let parsed;
+    try{
+      const clean=result.replace(/```json|```/g,'').trim();
+      parsed=JSON.parse(clean);
+    }catch(e){parsed=null}
+
+    if(parsed&&Array.isArray(parsed)){
+      renderPromptGrid(parsed);
+    }else{
+      usePresetPrompts();
+      alert('파싱 실패 — 기본 프롬프트로 표시합니다');
+    }
+  }catch(e){usePresetPrompts()}
+  btn.disabled=false;btn.innerHTML='🤖 Claude로 프롬프트 생성';
+}
+
+function renderPromptGrid(prompts){
+  const sceneColors=['#FFE8E8','#FFF3E0','#FFF3E0','#FFEBEE','#E8F4FD','#EDFAF2','#F3E5F5','#E8F5E9','#E3F2FD','#FFF0EF','#EDFAF2','#E8F4FD','#FFF3E0','#FFE8E8','#E8F5E9'];
+  const textColors=['#C0392B','#B8860B','#B8860B','#C62828','#1757C2','#1A8A5A','#7B1FA2','#1A8A5A','#1565C0','#E8342A','#1A8A5A','#1757C2','#B8860B','#C0392B','#1A8A5A'];
+  document.getElementById('promptGrid').innerHTML=prompts.map((p,i)=>`
+    <div class="prompt-card">
+      <div class="prompt-card-head">
+        <span class="prompt-scene-badge" style="background:${sceneColors[i%sceneColors.length]};color:${textColors[i%textColors.length]}">${p.scene||('씬 '+(i+1))}</span>
+        ${p.time?`<span class="prompt-card-time">${p.time}</span>`:''}
+      </div>
+      <div class="prompt-card-body">
+        <div class="prompt-kr">${p.kr||''}</div>
+        <div class="prompt-en">${p.en||''}</div>
+      </div>
+      <div class="prompt-card-foot">
+        <a href="https://aitestkitchen.withgoogle.com/tools/image-fx" target="_blank" class="btn btn-g btn-sm">ImageFX</a>
+        <a href="https://labs.google/fx/tools/whisk" target="_blank" class="btn btn-o btn-sm">Whisk</a>
+        <button class="btn btn-o btn-sm" onclick="cpPrompt(this,'${encodeURIComponent(p.en||'')}')">복사</button>
+      </div>
+    </div>`).join('');
+}
+
+function cpPrompt(btn,enc){
+  navigator.clipboard.writeText(decodeURIComponent(enc)).then(()=>{btn.textContent='✓ 복사됨';setTimeout(()=>btn.textContent='복사',1200)});
+}
+function cpAllPrompts(){
+  const cards=document.querySelectorAll('.prompt-card');
+  const all=[...cards].map((c,i)=>{
+    const scene=c.querySelector('.prompt-scene-badge')?.textContent||'';
+    const en=c.querySelector('.prompt-en')?.textContent||'';
+    return `[씬 ${i+1}: ${scene}]\n${en}`;
+  }).join('\n\n');
+  navigator.clipboard.writeText(all).then(()=>alert(`${cards.length}개 프롬프트 복사됨!`));
+}
+
+// ── THUMBNAIL ──────────────────────────────────────────────
+function setLayout(l,btn){
+  layoutMode=l;
+  document.querySelectorAll('.layout-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');renderThumb();
+}
+function setAcc(c,el){
+  accColor=c;
+  document.querySelectorAll('.csw').forEach(s=>s.classList.remove('on'));
+  el.classList.add('on');renderThumb();
+}
+function renderPresets(){
+  document.getElementById('thumbPresets').innerHTML=PRESETS.map((p,i)=>`<button class="btn btn-o btn-sm" onclick="applyPreset(${i})">프리셋 ${i+1}</button>`).join('');
+}
+function applyPreset(i){
+  const p=PRESETS[i];
+  ['t1','t2','t3','t4'].forEach(id=>document.getElementById(id).value=p[id]);
+  renderThumb();
+}
+
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+function renderThumb(){
+  const c=document.getElementById('thumbCanvas');
+  const ctx=c.getContext('2d');
+  const W=1280,H=720;
+  const t1=document.getElementById('t1').value;
+  const t2=document.getElementById('t2').value;
+  const t3=document.getElementById('t3').value;
+  const t4=document.getElementById('t4').value;
+  const acc=accColor;
+  const FONT=`'Noto Sans JP','Noto Sans KR',sans-serif`;
+
+  // ── 흰 배경 ──
+  ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+
+  if(layoutMode==='A'){
+    // A: 좌측 텍스트 영역(60%) + 우측 이미지 영역(40%)
+
+    // 우측 이미지 영역 — 연한 회색 박스 + 점선 테두리
+    ctx.fillStyle='#F5F5F5';
+    rr(ctx,W*0.62,40,W*0.35,H-80,20);ctx.fill();
+    ctx.strokeStyle='#CCCCCC';ctx.lineWidth=3;ctx.setLineDash([12,8]);
+    rr(ctx,W*0.62,40,W*0.35,H-80,20);ctx.stroke();
+    ctx.setLineDash([]);
+    // 이미지 자리 안내 텍스트
+    ctx.fillStyle='#BBBBBB';ctx.font=`500 28px ${FONT}`;ctx.textAlign='center';
+    ctx.fillText('キャラクター画像',W*0.795,H*0.47);
+    ctx.fillText('ここに配置',W*0.795,H*0.53);
+
+    // 좌측 텍스트
+    ctx.textAlign='left';
+    // 상단 작은 레이블
+    ctx.fillStyle=acc;ctx.font=`700 36px ${FONT}`;
+    ctx.fillText('9割が知らない！',50,80);
+
+    // 메인 텍스트 1
+    ctx.fillStyle='#16130F';ctx.font=`900 90px ${FONT}`;
+    ctx.fillText(t1,50,195);
+
+    // 강조 박스
+    const m2=ctx.measureText(t2);
+    ctx.fillStyle=acc;
+    rr(ctx,42,215,Math.min(m2.width+44,W*0.55),108,14);ctx.fill();
+    ctx.fillStyle='#FFFFFF';ctx.font=`900 84px ${FONT}`;
+    ctx.fillText(t2,64,304);
+
+    // 메인 텍스트 2
+    ctx.fillStyle='#16130F';ctx.font=`900 82px ${FONT}`;
+    ctx.fillText(t3,50,430);
+
+    // 노란 언더라인
+    const m3=ctx.measureText(t3);
+    ctx.fillStyle=acc==='#E8342A'?'#FFD600':acc;
+    ctx.fillRect(50,440,Math.min(m3.width,W*0.57),8);
+
+    // 서브텍스트
+    ctx.fillStyle='#666666';ctx.font=`600 48px ${FONT}`;
+    ctx.fillText(t4,50,520);
+
+    // 하단 강조바
+    ctx.fillStyle=acc;ctx.fillRect(0,H-12,W*0.6,12);
+
+  }else if(layoutMode==='B'){
+    // B: 상단 이미지 + 하단 텍스트
+
+    // 상단 이미지 영역
+    ctx.fillStyle='#F5F5F5';ctx.fillRect(0,0,W,H*0.45);
+    ctx.strokeStyle='#DDDDDD';ctx.lineWidth=2;ctx.setLineDash([10,7]);
+    ctx.strokeRect(4,4,W-8,H*0.45-8);ctx.setLineDash([]);
+    ctx.fillStyle='#BBBBBB';ctx.font=`500 28px ${FONT}`;ctx.textAlign='center';
+    ctx.fillText('キャラクター画像をここに配置',W/2,H*0.225);
+
+    // 하단 배경 — 흰색
+    ctx.fillStyle='#FFFFFF';ctx.fillRect(0,H*0.45,W,H*0.55);
+
+    // 상단 강조 바
+    ctx.fillStyle=acc;ctx.fillRect(0,H*0.45,W,8);
+
+    // 텍스트
+    ctx.textAlign='center';
+    ctx.fillStyle='#16130F';ctx.font=`900 72px ${FONT}`;
+    ctx.fillText(t1+' '+t2,W/2,H*0.57);
+
+    // 강조
+    ctx.fillStyle=acc;ctx.font=`900 82px ${FONT}`;
+    ctx.fillText(t3,W/2,H*0.69);
+
+    ctx.fillStyle='#666666';ctx.font=`600 46px ${FONT}`;
+    ctx.fillText(t4,W/2,H*0.82);
+
+  }else{
+    // C: 중앙 집중 — 이미지 좌측 작은 공간
+
+    // 좌측 이미지 영역 (좁게)
+    ctx.fillStyle='#F8F8F8';
+    rr(ctx,30,30,W*0.32,H-60,16);ctx.fill();
+    ctx.strokeStyle='#DDDDDD';ctx.lineWidth=2;ctx.setLineDash([10,7]);
+    rr(ctx,30,30,W*0.32,H-60,16);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#BBBBBB';ctx.font=`500 24px ${FONT}`;ctx.textAlign='center';
+    ctx.fillText('画像',W*0.18,H*0.48);ctx.fillText('ここへ',W*0.18,H*0.54);
+
+    // 우측 텍스트 (중심 정렬)
+    const cx=W*0.66;
+    ctx.textAlign='center';
+
+    ctx.fillStyle=acc;ctx.font=`700 38px ${FONT}`;
+    ctx.fillText('9割が知らない健康の話',cx,H*0.17);
+
+    ctx.fillStyle='#16130F';ctx.font=`900 78px ${FONT}`;
+    ctx.fillText(t1,cx,H*0.32);
+
+    // 강조박스
+    const m2w=ctx.measureText(t2).width;
+    ctx.fillStyle=acc;
+    rr(ctx,cx-m2w/2-20,H*0.35,m2w+40,96,14);ctx.fill();
+    ctx.fillStyle='#FFFFFF';ctx.font=`900 78px ${FONT}`;
+    ctx.fillText(t2,cx,H*0.47);
+
+    ctx.fillStyle='#16130F';ctx.font=`900 70px ${FONT}`;
+    ctx.fillText(t3,cx,H*0.62);
+
+    ctx.fillStyle='#888888';ctx.font=`600 44px ${FONT}`;
+    ctx.fillText(t4,cx,H*0.74);
+
+    // 하단 바
+    ctx.fillStyle=acc;ctx.fillRect(W*0.35,H-12,W*0.62,12);
+  }
+
+  // 공통: 채널명 우하단
+  ctx.textAlign='right';
+  ctx.fillStyle='rgba(0,0,0,0.22)';
+  ctx.font=`500 26px ${FONT}`;
+  ctx.fillText(document.getElementById('chName')?.value||'知らないと損する健康の話',W-28,H-22);
+}
+
+function downloadThumb(){
+  const c=document.getElementById('thumbCanvas');
+  const a=document.createElement('a');
+  a.download='thumbnail_'+Date.now()+'.png';
+  a.href=c.toDataURL('image/png');a.click();
+}
+
+// ── SEO ──────────────────────────────────────────────
+function renderSEO(){
+  const t=selTopic||TOPICS[0];
+  const ch=document.getElementById('chName')?.value||'知らないと損する健康の話';
+  document.getElementById('descBox').textContent=
+`【60代・70代必見】${t.jp.replace('\n',' ')}
+
+▼ この動画について
+毎日の生活でつい見落としがちな「体からのサイン」。
+今回は${t.sym[0]}・${t.sym[1]}・${t.sym[2]}について、
+最新の医学研究をもとにわかりやすく解説します。
+
+実は、この3つの症状には「共通の根本原因」があることが
+最近の研究で明らかになってきました。
+
+▼ この動画でわかること
+✅ ${t.sym[0]}・${t.sym[1]}・${t.sym[2]}が同時に進む本当の理由
+✅ 最新研究でわかった根本原因（知らないと一生損します）
+✅ 今日から1分でできる改善習慣5選
+✅ やってはいけないNG習慣とその理由
+✅ 体が若返るメカニズムをわかりやすく解説
+
+▼ こんな方に見てほしい
+・最近${t.sym[0]}が気になってきた方
+・${t.sym[1]}が慢性化している方
+・年だから仕方ないとあきらめている方
+・毎日の習慣を少し変えて体を改善したい方
+
+▼ 注意
+この動画の内容は医学論文・研究データをもとに構成しています。
+症状が重い場合は必ず医療機関にご相談ください。
+
+━━━━━━━━━━━━━━━━━━
+📌 チャンネル「${ch}」
+「え、そうだったの？」と思える健康の話を毎週お届け。
+チャンネル登録＆🔔通知ボタンをぜひ押してください！
+━━━━━━━━━━━━━━━━━━
+
+▼ 関連動画
+・白髪の本当の原因と改善法
+・腰痛を根本から改善する毎日1分習慣
+・60代からの血流改善で若返る方法
+
+━━━━━━━━━━━━━━━━━━
+#60代の健康 #シニア健康 #健康雑学 #予防医学 #白髪改善 #腰痛解消 #視力回復 #血流改善 #60代 #70代 #健康習慣 #若返り #健康長寿`;
+
+  document.getElementById('jpTags').innerHTML=JP_TAGS.map(t=>`<span class="tag jp" onclick="cpTag(this,'${t}')">${t}</span>`).join('');
+  document.getElementById('krTags').innerHTML=KR_TAGS.map(t=>`<span class="tag kr" onclick="cpTag(this,'${t}')">${t}</span>`).join('');
+}
+function cpTag(el,txt){
+  navigator.clipboard.writeText(txt).then(()=>{el.style.outline='2px solid var(--red)';setTimeout(()=>el.style.outline='',700)});
+}
+function cpTags(lang){
+  const arr=lang==='jp'?JP_TAGS:KR_TAGS;
+  navigator.clipboard.writeText(arr.join(', ')).then(()=>alert(`${arr.length}개 태그 복사됨!`));
+}
+function cpDesc(){navigator.clipboard.writeText(document.getElementById('descBox').textContent).then(()=>alert('설명글 복사됨!'))}
+
+// ── CHANNEL ──────────────────────────────────────────────
+async function analyzeUrl(){
+  const url=document.getElementById('chUrl').value.trim();
+  if(!url){alert('URL을 입력하세요');return}
+  if(!apiKey){alert('API 키를 입력하세요');return}
+  document.getElementById('chResult').style.display='block';
+  document.getElementById('chMetrics').innerHTML=`<div class="metric" style="grid-column:span 4"><div class="metric-v"><span class="spin"></span></div><div class="metric-l">분석 중</div></div>`;
+  try{
+    const txt=await callClaude(`YouTube URL: ${url}\n이 채널을 일본 시니어 건강채널 관점에서 분석해주세요. 우리 채널에 적용할 전략 5가지를 번호로 간결하게.`);
+    document.getElementById('chMetrics').innerHTML=`<div class="metric" style="grid-column:span 4"><div style="font-size:13px;line-height:1.8;text-align:left">${esc(txt)}</div></div>`;
+  }catch(e){document.getElementById('chMetrics').innerHTML=`<div class="metric" style="grid-column:span 4"><div class="status err">분석 실패</div></div>`}
+}
+function loadAnalysis(t){
+  document.getElementById('chResult').style.display='block';
+  const D={
+    health:{m:[['97万','최고 조회수'],['>100x','VPH'],['4~5분','영상 길이'],['주3회','업로드']],s:['✅ 「実は〜??」패턴 필수','✅ 증상 3개 묶기','✅ 영상 10~15분','✅ 「やり方は簡単。」시작','✅ 연구기관+숫자 필수','⚡ 차별화: 예방 중심 톤']},
+    economy:{m:[['46万','최고 조회수'],['40x','VPH'],['47~62분','영상 길이'],['4,350명','구독자']],s:['✅ 추천 피드 의존형','✅ 충격 숫자 제목','✅ 국제 이슈 활용','⚡ 건강 채널 후 2번째로']},
+    kanta:{m:[['9.2千','최고 조회수'],['35명','구독자'],['9~15분','영상 길이'],['알고리즘','탑승 중']],s:['✅ 구독자 35명 → 9천뷰','✅ 우리와 동일 공식','⚡ 썸네일+캐릭터로 차별화']},
+  };
+  const d=D[t];if(!d)return;
+  document.getElementById('chMetrics').innerHTML=d.m.map(([v,l])=>`<div class="metric"><div class="metric-v">${v}</div><div class="metric-l">${l}</div></div>`).join('');
+  document.getElementById('chStrategy').innerHTML=d.s.map(s=>`<div class="strat-row">${s}</div>`).join('');
+}
+
+// ── UTIL ──────────────────────────────────────────────
+async function callClaude(prompt){
+  const key=apiKey;
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+  const r=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{maxOutputTokens:4000,temperature:0.7}
+    })
+  });
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message);
+  return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+</script>
+</body>
+</html>
